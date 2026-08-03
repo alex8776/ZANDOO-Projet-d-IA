@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Connexion — ZANDO</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+    <div class="topbar-inner">
+        <a href="index.html" class="brand">ZAN<span>DO</span></a>
+    </div>
+</header>
+
+<div class="form-panel">
+    <h2>Connexion</h2>
+    <div id="alertBox"></div>
+    <form id="loginForm">
+        <label>Email</label>
+        <input type="email" id="email" required>
+        <label>Mot de passe</label>
+        <input type="password" id="password" required>
+        <button class="btn btn-primary btn-block" style="margin-top:22px" type="submit">Se connecter</button>
+    </form>
+    <p style="margin-top:18px; font-size:14px; text-align:center;">
+        Pas encore de compte ? <a href="register.html" style="color:var(--primary); font-weight:600;">Créer un compte</a>
+    </p>
+</div>
+
+<script src="js/api.js"></script>
+<script>
+document.getElementById("loginForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+        await Auth.login(document.getElementById("email").value, document.getElementById("password").value);
+        window.location.href = "index.html";
+    } catch (err) {
+        showAlert("alertBox", err.message);
+    }
+});
+</script>
+</body>
+</html>

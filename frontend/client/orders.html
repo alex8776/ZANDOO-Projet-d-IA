@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mes commandes — ZANDO</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+    <div class="topbar-inner">
+        <a href="index.html" class="brand">ZAN<span>DO</span></a>
+        <nav class="links"><a href="index.html">Marketplace</a></nav>
+    </div>
+</header>
+
+<div class="container" style="padding-bottom:60px;">
+    <h1>Mes commandes</h1>
+    <div id="alertBox"></div>
+    <div id="ordersList"></div>
+</div>
+
+<script src="js/api.js"></script>
+<script>
+requireAuth();
+
+const STATUTS = {
+    en_attente_paiement: "En attente de paiement",
+    payee: "Payée",
+    en_preparation: "En préparation",
+    expediee: "Expédiée",
+    livree: "Livrée",
+    annulee: "Annulée",
+};
+
+async function render() {
+    const confirm = new URLSearchParams(window.location.search).get("confirm");
+    if (confirm) showAlert("alertBox", `Commande ${confirm} créée — paiement en cours de validation.`, "success");
+
+    try {
+        const commandes = await Orders.list();
+        const el = document.getElementById("ordersList");
+        if (!commandes.length) {
+            el.innerHTML = `<div class="empty-state">Vous n'avez pas encore de commande.</div>`;
+            return;
+        }
+        el.innerHTML = `
+            <table>
+                <thead><tr><th>Numéro</th><th>Date</th><th>Montant</th><th>Statut</th></tr></thead>
+                <tbody>
+                ${commandes.map(c => `
+                    <tr>
+                        <td>${c.numero}</td>
+                        <td>${new Date(c.created_at).toLocaleDateString("fr-FR")}</td>
+                        <td>${formatPrix(c.montant_total)}</td>
+                        <td><span class="badge">${STATUTS[c.statut] || c.statut}</span></td>
+                    </tr>
+                `).join("")}
+                </tbody>
+            </table>
+        `;
+    } catch (err) {
+        showAlert("alertBox", err.message);
+    }
+}
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Suivi financier — ZANDO Admin</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+    <div class="topbar-inner">
+        <a href="dashboard.html" class="brand">ZAN<span>DO</span> <small style="font-size:12px; color:var(--ink-soft)">Admin</small></a>
+        <nav class="links">
+            <a href="dashboard.html">Tableau de bord</a>
+            <a href="finance.html">Finance</a>
+            <a href="moderation.html">Modération</a>
+        </nav>
+    </div>
+</header>
+
+<div class="container" style="padding-bottom:60px;">
+    <h1>Suivi financier</h1>
+    <div id="alertBox"></div>
+
+    <form id="filterForm" style="display:flex; gap:12px; align-items:flex-end; margin:20px 0;">
+        <div>
+            <label>Du</label>
+            <input type="date" id="dateDebut">
+        </div>
+        <div>
+            <label>Au</label>
+            <input type="date" id="dateFin">
+        </div>
+        <button class="btn btn-primary" type="submit" style="height:41px;">Filtrer</button>
+    </form>
+
+    <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(220px,1fr));">
+        <div class="card">
+            <p style="color:var(--ink-soft); font-size:13px; margin:0 0 6px;">GMV (Volume d'affaires global)</p>
+            <h2 id="gmv" style="margin:0;">—</h2>
+        </div>
+        <div class="card">
+            <p style="color:var(--ink-soft); font-size:13px; margin:0 0 6px;">Bénéfice plateforme (commissions)</p>
+            <h2 id="benefice" style="margin:0;">—</h2>
+        </div>
+    </div>
+</div>
+
+<script src="js/api.js"></script>
+<script>
+requireAuth();
+
+async function render(params = {}) {
+    try {
+        const gmv = await Finance.gmv(params);
+        const benefice = await Finance.benefice(params);
+        document.getElementById("gmv").textContent = formatPrix(gmv.gmv);
+        document.getElementById("benefice").textContent = formatPrix(benefice.benefice);
+    } catch (err) {
+        showAlert("alertBox", err.message);
+    }
+}
+
+document.getElementById("filterForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    render({
+        date_debut: document.getElementById("dateDebut").value,
+        date_fin: document.getElementById("dateFin").value,
+    });
+});
+
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mon profil — ZANDO</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+    <div class="topbar-inner">
+        <a href="index.html" class="brand">ZAN<span>DO</span></a>
+        <nav class="links"><a href="index.html">Marketplace</a></nav>
+    </div>
+</header>
+
+<div class="form-panel">
+    <h2>Mon profil</h2>
+    <div id="alertBox"></div>
+    <form id="profileForm">
+        <label>Prénom</label>
+        <input type="text" id="prenom">
+        <label>Nom</label>
+        <input type="text" id="nom">
+        <label>Téléphone</label>
+        <input type="tel" id="telephone">
+        <label>Adresse</label>
+        <input type="text" id="adresse">
+        <label>Ville</label>
+        <input type="text" id="ville">
+        <button class="btn btn-primary btn-block" style="margin-top:22px" type="submit">Enregistrer</button>
+    </form>
+</div>
+
+<script src="js/api.js"></script>
+<script>
+requireAuth();
+
+async function load() {
+    const p = await Profile.get();
+    document.getElementById("prenom").value = p.prenom || "";
+    document.getElementById("nom").value = p.nom || "";
+    document.getElementById("telephone").value = p.telephone || "";
+    document.getElementById("adresse").value = p.adresse || "";
+    document.getElementById("ville").value = p.ville || "";
+}
+
+document.getElementById("profileForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+        await Profile.update({
+            prenom: document.getElementById("prenom").value,
+            nom: document.getElementById("nom").value,
+            telephone: document.getElementById("telephone").value,
+            adresse: document.getElementById("adresse").value,
+            ville: document.getElementById("ville").value,
+        });
+        showAlert("alertBox", "Profil mis à jour.", "success");
+    } catch (err) {
+        showAlert("alertBox", err.message);
+    }
+});
+
+load();
+</script>
+</body>
+</html>

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tableau de bord — ZANDO Admin</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+    <div class="topbar-inner">
+        <a href="dashboard.html" class="brand">ZAN<span>DO</span> <small style="font-size:12px; color:var(--ink-soft)">Admin</small></a>
+        <nav class="links">
+            <a href="dashboard.html">Tableau de bord</a>
+            <a href="finance.html">Finance</a>
+            <a href="moderation.html">Modération</a>
+            <a href="#" id="logoutLink">Déconnexion</a>
+        </nav>
+    </div>
+</header>
+
+<div class="container" style="padding-bottom:60px;">
+    <h1>Vue d'ensemble</h1>
+    <div id="alertBox"></div>
+
+    <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(180px,1fr));">
+        <div class="card">
+            <p style="color:var(--ink-soft); font-size:13px; margin:0 0 6px;">Vendeurs</p>
+            <h2 id="nbVendeurs" style="margin:0;">—</h2>
+        </div>
+        <div class="card">
+            <p style="color:var(--ink-soft); font-size:13px; margin:0 0 6px;">Clients</p>
+            <h2 id="nbClients" style="margin:0;">—</h2>
+        </div>
+        <div class="card">
+            <p style="color:var(--ink-soft); font-size:13px; margin:0 0 6px;">Produits</p>
+            <h2 id="nbProduits" style="margin:0;">—</h2>
+        </div>
+        <div class="card">
+            <p style="color:var(--ink-soft); font-size:13px; margin:0 0 6px;">Commandes</p>
+            <h2 id="nbCommandes" style="margin:0;">—</h2>
+        </div>
+    </div>
+
+    <div class="section-title"><h2>Boutiques</h2></div>
+    <div id="vendeursList"></div>
+</div>
+
+<script src="js/api.js"></script>
+<script>
+requireAuth();
+document.getElementById("logoutLink").addEventListener("click", (e) => { e.preventDefault(); Auth.logout(); window.location.href = "login.html"; });
+
+const STATUT_LABEL = { en_attente: "En attente", active: "Active", suspendue: "Suspendue" };
+
+async function render() {
+    try {
+        const resume = await AdminDashboard.resume();
+        document.getElementById("nbVendeurs").textContent = resume.nb_vendeurs;
+        document.getElementById("nbClients").textContent = resume.nb_clients;
+        document.getElementById("nbProduits").textContent = resume.nb_produits;
+        document.getElementById("nbCommandes").textContent = resume.nb_commandes;
+
+        const vendeurs = await AdminDashboard.vendeurs();
+        const el = document.getElementById("vendeursList");
+        if (!vendeurs.length) {
+            el.innerHTML = `<div class="empty-state">Aucune boutique enregistrée.</div>`;
+            return;
+        }
+        el.innerHTML = `
+            <table>
+                <thead><tr><th>Boutique</th><th>Vendeur</th><th>Produits</th><th>Solde</th><th>Statut</th></tr></thead>
+                <tbody>
+                ${vendeurs.map(v => `
+                    <tr>
+                        <td>${v.nom_boutique}</td>
+                        <td>${v.vendeur} — ${v.email}</td>
+                        <td>${v.nb_produits}</td>
+                        <td>${formatPrix(v.solde)}</td>
+                        <td><span class="badge">${STATUT_LABEL[v.statut] || v.statut}</span></td>
+                    </tr>
+                `).join("")}
+                </tbody>
+            </table>
+        `;
+    } catch (err) {
+        showAlert("alertBox", err.message);
+    }
+}
+render();
+</script>
+</body>
+</html>

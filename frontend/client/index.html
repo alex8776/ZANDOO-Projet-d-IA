@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZANDO — Marketplace</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="topbar">
+    <div class="topbar-inner">
+        <a href="index.html" class="brand">ZAN<span>DO</span></a>
+        <nav class="links">
+            <a href="index.html">Marketplace</a>
+            <a href="cart.html">Panier<span class="cart-badge" id="cartCount">0</span></a>
+            <a href="orders.html">Mes commandes</a>
+            <a href="profile.html">Profil</a>
+            <a href="#" id="authLink">Connexion</a>
+        </nav>
+    </div>
+</header>
+
+<div class="container">
+
+    <section class="hero">
+        <h1>Trouvez tout ce qu'il vous faut, près de chez vous.</h1>
+        <p>Des milliers de vendeurs, un seul endroit pour acheter.</p>
+        <form class="search-bar" id="searchForm">
+            <input type="text" id="searchInput" placeholder="Rechercher un produit...">
+            <button class="btn btn-primary" type="submit">Rechercher</button>
+        </form>
+    </section>
+
+    <div class="section-title">
+        <h2>Catégories</h2>
+    </div>
+    <div id="categories" class="grid" style="grid-template-columns: repeat(auto-fill, minmax(140px,1fr));"></div>
+
+    <div class="section-title"><h2>Recommandé pour vous</h2></div>
+    <div id="recommandations" class="grid"></div>
+    <div class="section-title">
+        <h2>Produits</h2>
+    </div>
+    <div id="alertBox"></div>
+    <div id="produits" class="grid"></div>
+</div>
+
+<script src="js/api.js"></script>
+<script>
+async function updateNav() {
+    const authLink = document.getElementById("authLink");
+    if (Auth.isLoggedIn()) {
+        authLink.textContent = "Déconnexion";
+        authLink.onclick = async (e) => { e.preventDefault(); await Auth.logout(); window.location.reload(); };
+    }
+    try {
+        const cart = await Cart.get();
+        document.getElementById("cartCount").textContent = cart.items.length;
+    } catch (_) {}
+}
+
+async function loadCategories() {
+    const el = document.getElementById("categories");
+    try {
+        const cats = await Marketplace.categories();
+        if (!cats.length) { el.innerHTML = ""; return; }
+        el.innerHTML = cats.map(c => `
+            <div class="card" style="text-align:center; cursor:pointer" onclick="loadProduits({categorie_id:${c.id}})">
+                <div class="product-thumb">🏷️</div>
+                <div class="product-title">${c.nom}</div>
+            </div>
+        `).join("");
+    } catch (_) { el.innerHTML = ""; }
+}
+
+async function loadProduits(params = {}) {
+    const el = document.getElementById("produits");
+    el.innerHTML = "<p>Chargement...</p>";
+    try {
+        const produits = await Marketplace.produits(params);
+        if (!produits.length) {
+            el.innerHTML = `<div class="empty-state">Aucun produit trouvé.</div>`;
+            return;
+        }
+        el.innerHTML = produits.map(p => `
+            <a href="product.html?id=${p.id}" class="card">
+                <div class="product-thumb">🛍️</div>
+                <p class="product-title">${p.nom}</p>
+                <p class="product-price">${formatPrix(p.prix)}</p>
+            </a>
+        `).join("");
+    } catch (err) {
+        showAlert("alertBox", err.message);
+    }
+}
+
+async function loadRecommandations() {
+    const el = document.getElementById("recommandations");
+    try {
+        const produits = await Recommendations.pourMoi();
+        el.innerHTML = produits.map(p => `
+            <a href="product.html?id=${p.id}" class="card">
+                <div class="product-thumb">🛍️</div>
+                <p class="product-title">${p.nom}</p>
+                <p class="product-price">${formatPrix(p.prix)}</p>
+            </a>
+        `).join("");
+    } catch (_) { el.innerHTML = ""; }
+}
+loadRecommandations();
+
+document.getElementById("searchForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const q = document.getElementById("searchInput").value.trim();
+    loadProduits(q ? { q } : {});
+});
+
+updateNav();
+loadCategories();
+loadProduits();
+</script>
+</body>
+</html>

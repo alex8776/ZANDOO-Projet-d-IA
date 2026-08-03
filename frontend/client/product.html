@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Produit — ZANDO</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+    <div class="topbar-inner">
+        <a href="index.html" class="brand">ZAN<span>DO</span></a>
+        <nav class="links">
+            <a href="index.html">Marketplace</a>
+            <a href="cart.html">Panier</a>
+        </nav>
+    </div>
+</header>
+
+<div class="container" style="padding-bottom:60px;">
+    <div id="alertBox"></div>
+    <div id="produitDetail" style="display:grid; grid-template-columns: 1fr 1fr; gap:40px; margin-top:32px;"></div>
+    <div class="section-title"><h2>Vous pourriez aussi aimer</h2></div>
+    <div id="produitsSimilaires" class="grid"></div>
+</div>
+
+<script src="js/api.js"></script>
+<script>
+const id = new URLSearchParams(window.location.search).get("id");
+
+async function ajouterAuPanier() {
+    if (!Auth.isLoggedIn()) { window.location.href = "login.html"; return; }
+    const qty = parseInt(document.getElementById("qty").value || "1");
+    try {
+        await Cart.add(id, qty);
+        showAlert("alertBox", "Produit ajouté au panier !", "success");
+    } catch (err) {
+        showAlert("alertBox", err.message);
+    }
+}
+
+async function load() {
+    try {
+        const p = await Marketplace.produit(id);
+        document.getElementById("produitDetail").innerHTML = `
+            <div class="product-thumb" style="aspect-ratio:1; font-size:80px;">🛍️</div>
+            <div>
+                <h1>${p.nom}</h1>
+                <p class="product-price" style="font-size:24px;">${formatPrix(p.prix)}</p>
+                <p style="color:var(--ink-soft)">${p.description || "Aucune description fournie."}</p>
+                <p class="badge">Stock : ${p.stock}</p>
+                <div style="display:flex; gap:12px; align-items:center; margin-top:24px;">
+                    <input type="number" id="qty" value="1" min="1" max="${p.stock}" style="width:80px;">
+                    <button class="btn btn-primary" onclick="ajouterAuPanier()">Ajouter au panier</button>
+                </div>
+            </div>
+        `;
+    } catch (err) {
+        showAlert("alertBox", "Produit introuvable");
+    }
+
+    async function load() {
+    Recommendations.logVue(id); // enregistre la vue, sans bloquer l'affichage
+    try {
+        const p = await Marketplace.produit(id);
+        document.getElementById("produitDetail").innerHTML = `...`; // inchangé
+        loadSimilaires();
+    } catch (err) {
+        showAlert("alertBox", "Produit introuvable");
+    }
+}
+
+    async function loadSimilaires() {
+        const el = document.getElementById("produitsSimilaires");
+        try {
+            const produits = await Recommendations.similaires(id);
+            el.innerHTML = produits.map(p => `
+                <a href="product.html?id=${p.id}" class="card">
+                    <div class="product-thumb">🛍️</div>
+                    <p class="product-title">${p.nom}</p>
+                    <p class="product-price">${formatPrix(p.prix)}</p>
+                </a>
+            `).join("");
+        } catch (_) { el.innerHTML = ""; }
+    }
+    load();
+    }
+    load();
+</script>
+</body>
+</html>

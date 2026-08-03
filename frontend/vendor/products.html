@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mes produits — ZANDO Vendeur</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+    <div class="topbar-inner">
+        <a href="dashboard.html" class="brand">ZAN<span>DO</span> <small style="font-size:12px; color:var(--ink-soft)">Vendeur</small></a>
+        <nav class="links">
+            <a href="dashboard.html">Tableau de bord</a>
+            <a href="products.html">Produits</a>
+            <a href="sales.html">Ventes</a>
+            <a href="withdraw.html">Solde &amp; retraits</a>
+        </nav>
+    </div>
+</header>
+
+<div class="container" style="padding-bottom:60px;">
+    <div class="section-title">
+        <h1>Mes produits</h1>
+        <button class="btn btn-primary" onclick="ouvrirFormulaire()">+ Ajouter un produit</button>
+    </div>
+    <div id="alertBox"></div>
+
+    <!-- Formulaire ajout/édition -->
+    <div id="produitForm" class="form-panel" style="display:none; margin:20px 0;">
+        <h3 id="formTitle">Nouveau produit</h3>
+        <input type="hidden" id="produitId">
+        <label>Nom</label>
+        <input type="text" id="nom" required>
+        <label>Description</label>
+        <textarea id="description" rows="3"></textarea>
+        <label>Prix (XAF)</label>
+        <input type="number" id="prix" min="1" required>
+        <label>Stock</label>
+        <input type="number" id="stock" min="0" required>
+        <label>Statut</label>
+        <select id="statut">
+            <option value="brouillon">Brouillon</option>
+            <option value="publie">Publié</option>
+            <option value="rupture">Rupture</option>
+            <option value="archive">Archivé</option>
+        </select>
+        <div style="display:flex; gap:10px; margin-top:20px;">
+            <button class="btn btn-primary" onclick="enregistrerProduit()">Enregistrer</button>
+            <button class="btn btn-outline" onclick="fermerFormulaire()">Annuler</button>
+        </div>
+    </div>
+
+    <div id="produitsList"></div>
+</div>
+
+<script src="js/api.js"></script>
+<script>
+requireAuth();
+
+function ouvrirFormulaire(produit = null) {
+    document.getElementById("produitForm").style.display = "block";
+    document.getElementById("formTitle").textContent = produit ? "Modifier le produit" : "Nouveau produit";
+    document.getElementById("produitId").value = produit ? produit.id : "";
+    document.getElementById("nom").value = produit ? produit.nom : "";
+    document.getElementById("description").value = produit ? (produit.description || "") : "";
+    document.getElementById("prix").value = produit ? produit.prix : "";
+    document.getElementById("stock").value = produit ? produit.stock : "";
+    document.getElementById("statut").value = produit ? produit.statut : "brouillon";
+}
+function fermerFormulaire() { document.getElementById("produitForm").style.display = "none"; }
+
+async function enregistrerProduit() {
+    const id = document.getElementById("produitId").value;
+    const payload = {
+        nom: document.getElementById("nom").value,
+        description: document.getElementById("description").value,
+        prix: parseFloat(document.getElementById("prix").value),
+        stock: parseInt(document.getElementById("stock").value),
+        statut: document.getElementById("statut").value,
+    };
+    try {
+        if (id) {
+            await Dashboard.modifierProduit(id, payload);
+        } else {
+            delete payload.statut; // à la création, le produit démarre en brouillon
+            await Dashboard.ajouterProduit(payload);
+        }
+        fermerFormulaire();
+        render();
+    } catch (err) {
+        showAlert("alertBox", err.message);
+    }
+}
+
+async function supprimerProduit(id) {
+    if (!confirm("Supprimer ce produit ?")) return;
+    try { await Dashboard.supprimerProduit(id); render(); }
+    catch (err) { showAlert("alertBox", err.message); }
+}
+
+const STATUT_LABEL = { brouillon: "Brouillon", publie: "Publié", rupture: "Rupture", archive: "Archivé" };
+
+async function render() {
+    try {
+        const produits = await Dashboard.produits();
+        const el = document.getElementById("produitsList");
+        if (!produits.length) {
+            el.innerHTML = `<div class="empty-state">Aucun produit pour l'instant. Ajoutez-en un !</div>`;
+            return;
+        }
+        el.innerHTML = `
+            <table>
+                <thead><tr><th>Nom</th><th>Prix</th><th>Stock</th><th>Statut</th><th></th></tr></thead>
+                <tbody>
+                ${produits.map(p => `
+                    <tr>
+                        <td>${p.nom}</td>
+                        <td>${formatPrix(p.prix)}</td>
+                        <td>${p.stock}</td>
+                        <td><span class="badge">${STATUT_LABEL[p.statut] || p.statut}</span></td>
+                        <td style="display:flex; gap:8px;">
+                            <button class="btn btn-outline" onclick='ouvrirFormulaire(${JSON.stringify(p)})'>Modifier</button>
+                            <button class="btn btn-danger" onclick="supprimerProduit('${p.id}')">Supprimer</button>
+                        </td>
+                    </tr>
+                `).join("")}
+                </tbody>
+            </table>
+        `;
+    } catch (err) {
+        showAlert("alertBox", err.message);
+    }
+}
+render();
+</script>
+</body>
+</html>

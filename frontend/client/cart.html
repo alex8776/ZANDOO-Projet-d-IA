@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mon panier — ZANDO</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+    <div class="topbar-inner">
+        <a href="index.html" class="brand">ZAN<span>DO</span></a>
+        <nav class="links">
+            <a href="index.html">Marketplace</a>
+            <a href="orders.html">Mes commandes</a>
+        </nav>
+    </div>
+</header>
+
+<div class="container" style="padding-bottom:60px;">
+    <h1>Mon panier</h1>
+    <div id="alertBox"></div>
+    <div id="cartItems"></div>
+
+    <div id="checkoutPanel" style="display:none; max-width:420px; margin-top:32px; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:24px;">
+        <h3>Finaliser la commande</h3>
+        <label>Adresse de livraison</label>
+        <input type="text" id="adresse" required>
+        <label>Numéro Mobile Money (paiement PawaPay)</label>
+        <input type="tel" id="telephone" placeholder="ex: 677123456" required>
+        <button class="btn btn-primary btn-block" style="margin-top:20px" onclick="commander()">Payer et commander</button>
+    </div>
+</div>
+
+<script src="js/api.js"></script>
+<script>
+requireAuth();
+
+async function render() {
+    try {
+        const cart = await Cart.get();
+        const el = document.getElementById("cartItems");
+        if (!cart.items.length) {
+            el.innerHTML = `<div class="empty-state">Votre panier est vide. <br><a href="index.html" style="color:var(--primary); font-weight:600;">Continuer mes achats</a></div>`;
+            document.getElementById("checkoutPanel").style.display = "none";
+            return;
+        }
+        el.innerHTML = `
+            <table>
+                <thead><tr><th>Produit</th><th>Prix</th><th>Quantité</th><th>Sous-total</th><th></th></tr></thead>
+                <tbody>
+                ${cart.items.map(i => `
+                    <tr>
+                        <td>${i.nom}</td>
+                        <td>${formatPrix(i.prix_unitaire)}</td>
+                        <td>
+                            <div class="qty-control">
+                                <button onclick="changerQte(${i.id}, ${i.quantite - 1})">-</button>
+                                ${i.quantite}
+                                <button onclick="changerQte(${i.id}, ${i.quantite + 1})">+</button>
+                            </div>
+                        </td>
+                        <td>${formatPrix(i.sous_total)}</td>
+                        <td><button class="btn btn-danger" onclick="supprimer(${i.id})">Retirer</button></td>
+                    </tr>
+                `).join("")}
+                </tbody>
+            </table>
+            <h3 style="text-align:right; margin-top:20px;">Total : ${formatPrix(cart.total)}</h3>
+        `;
+        document.getElementById("checkoutPanel").style.display = "block";
+    } catch (err) {
+        showAlert("alertBox", err.message);
+    }
+}
+
+async function changerQte(itemId, qte) {
+    if (qte < 1) return supprimer(itemId);
+    try { await Cart.update(itemId, qte); render(); } catch (err) { showAlert("alertBox", err.message); }
+}
+async function supprimer(itemId) {
+    try { await Cart.remove(itemId); render(); } catch (err) { showAlert("alertBox", err.message); }
+}
+
+async function commander() {
+    const adresse = document.getElementById("adresse").value.trim();
+    const telephone = document.getElementById("telephone").value.trim();
+    if (!adresse || !telephone) { showAlert("alertBox", "Merci de renseigner l'adresse et le numéro de paiement."); return; }
+    try {
+        const commande = await Orders.create({
+            adresse_livraison: adresse,
+            numero_telephone_paiement: telephone,
+        });
+        window.location.href = `orders.html?confirm=${commande.numero}`;
+    } catch (err) {
+        showAlert("alertBox", err.message);
+    }
+}
+
+render();
+</script>
+</body>
+</html>

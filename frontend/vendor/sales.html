@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Historique des ventes — ZANDO Vendeur</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+    <div class="topbar-inner">
+        <a href="dashboard.html" class="brand">ZAN<span>DO</span> <small style="font-size:12px; color:var(--ink-soft)">Vendeur</small></a>
+        <nav class="links">
+            <a href="dashboard.html">Tableau de bord</a>
+            <a href="products.html">Produits</a>
+            <a href="sales.html">Ventes</a>
+            <a href="withdraw.html">Solde &amp; retraits</a>
+        </nav>
+    </div>
+</header>
+
+<div class="container" style="padding-bottom:60px;">
+    <h1>Historique des ventes</h1>
+    <div id="alertBox"></div>
+    <div id="ventesList"></div>
+</div>
+
+<script src="js/api.js"></script>
+<script>
+requireAuth();
+
+async function render() {
+    try {
+        const ventes = await Dashboard.ventes();
+        const el = document.getElementById("ventesList");
+        if (!ventes.length) {
+            el.innerHTML = `<div class="empty-state">Aucune vente pour l'instant.</div>`;
+            return;
+        }
+        el.innerHTML = `
+            <table>
+                <thead><tr><th>Commande</th><th>Produit</th><th>Qté</th><th>Total</th><th>Statut</th><th>Date</th></tr></thead>
+                <tbody>
+                ${ventes.map(v => `
+                    <tr>
+                        <td>${v.commande_numero}</td>
+                        <td>${v.produit}</td>
+                        <td>${v.quantite}</td>
+                        <td>${formatPrix(v.total_ligne)}</td>
+                        <td><span class="badge">${v.statut_commande}</span></td>
+                        <td>${new Date(v.date).toLocaleDateString("fr-FR")}</td>
+                    </tr>
+                `).join("")}
+                </tbody>
+            </table>
+        `;
+    } catch (err) {
+        showAlert("alertBox", err.message);
+    }
+}
+render();
+</script>
+</body>
+</html>

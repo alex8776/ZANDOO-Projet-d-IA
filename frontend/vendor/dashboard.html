@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tableau de bord — ZANDO Vendeur</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+    <div class="topbar-inner">
+        <a href="dashboard.html" class="brand">ZAN<span>DO</span> <small style="font-size:12px; color:var(--ink-soft)">Vendeur</small></a>
+        <nav class="links">
+            <a href="dashboard.html">Tableau de bord</a>
+            <a href="products.html">Produits</a>
+            <a href="sales.html">Ventes</a>
+            <a href="withdraw.html">Solde &amp; retraits</a>
+            <a href="#" id="logoutLink">Déconnexion</a>
+        </nav>
+    </div>
+</header>
+
+<div class="container" style="padding-bottom:60px;">
+    <div id="alertBox"></div>
+
+    <!-- Formulaire de création de boutique (affiché si aucune boutique) -->
+    <div id="createShopPanel" class="form-panel" style="display:none;">
+        <h2>Configurez votre boutique</h2>
+        <p style="color:var(--ink-soft); font-size:14px;">Avant de vendre, créez votre boutique ZANDO.</p>
+        <form id="shopForm">
+            <label>Nom de la boutique</label>
+            <input type="text" id="nom" required>
+            <label>Description</label>
+            <textarea id="description" rows="3"></textarea>
+            <label>Adresse</label>
+            <input type="text" id="adresse">
+            <label>Téléphone</label>
+            <input type="tel" id="telephone">
+            <button class="btn btn-primary btn-block" style="margin-top:20px" type="submit">Créer ma boutique</button>
+        </form>
+    </div>
+
+    <!-- Résumé (affiché si boutique existe) -->
+    <div id="resumePanel" style="display:none;">
+        <h1 id="boutiqueNom"></h1>
+        <span class="badge" id="boutiqueStatut"></span>
+
+        <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(200px,1fr)); margin-top:24px;">
+            <div class="card">
+                <p style="color:var(--ink-soft); font-size:13px; margin:0 0 6px;">Solde disponible</p>
+                <h2 id="solde" style="margin:0;"></h2>
+            </div>
+            <div class="card">
+                <p style="color:var(--ink-soft); font-size:13px; margin:0 0 6px;">Produits en ligne</p>
+                <h2 id="nbProduits" style="margin:0;"></h2>
+            </div>
+            <div class="card">
+                <p style="color:var(--ink-soft); font-size:13px; margin:0 0 6px;">Ventes totales</p>
+                <h2 id="nbVentes" style="margin:0;"></h2>
+            </div>
+        </div>
+
+        <div style="margin-top:32px; display:flex; gap:12px;">
+            <a href="products.html" class="btn btn-primary">+ Ajouter un produit</a>
+            <a href="withdraw.html" class="btn btn-outline">Retirer mon solde</a>
+        </div>
+    </div>
+</div>
+
+<script src="js/api.js"></script>
+<script>
+requireAuth();
+document.getElementById("logoutLink").addEventListener("click", (e) => { e.preventDefault(); Auth.logout(); window.location.href = "login.html"; });
+
+async function load() {
+    try {
+        const resume = await Dashboard.resume();
+        document.getElementById("resumePanel").style.display = "block";
+        document.getElementById("boutiqueNom").textContent = resume.boutique.nom;
+        document.getElementById("boutiqueStatut").textContent = resume.boutique.statut;
+        document.getElementById("solde").textContent = formatPrix(resume.boutique.solde);
+        document.getElementById("nbProduits").textContent = resume.nb_produits;
+        document.getElementById("nbVentes").textContent = resume.nb_ventes;
+    } catch (err) {
+        // Pas encore de boutique -> afficher le formulaire de création
+        document.getElementById("createShopPanel").style.display = "block";
+    }
+}
+
+document.getElementById("shopForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+        await Shop.create({
+            nom: document.getElementById("nom").value,
+            description: document.getElementById("description").value,
+            adresse: document.getElementById("adresse").value,
+            telephone: document.getElementById("telephone").value,
+        });
+        window.location.reload();
+    } catch (err) {
+        showAlert("alertBox", err.message);
+    }
+});
+
+load();
+</script>
+</body>
+</html>
