@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # ZANDO — Marketplace e-commerce
 
 Application e-commerce mettant en relation vendeurs et clients, en architecture
@@ -146,3 +147,6 @@ docker compose exec admin-service python ../database/seed_admin.py
 - Pagination avancée / tri sur la marketplace
 - Notifications email/SMS (confirmation de commande, statut de retrait)
 - Tests automatisés (pytest) pour chaque microservice
+=======
+"# ZANDOO-Projet-d-IA" 
+>>>>>>> 5dd5d1f679c9bc86e828126d99437c1cda216f71
